@@ -1,5 +1,8 @@
+flask
 streamlit
 pandas
 matplotlib
 openai
 python-dotenv
+
+
