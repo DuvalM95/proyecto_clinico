@@ -1,10 +1,10 @@
 import streamlit as st
 import pandas as pd
 import matplotlib.pyplot as plt
-from utils.estadisticas import generar_estadisticas_endocrinas
 from utils.ia import interpretar_con_ia
 
-st.title("🧬 Registro Clínico Endocrino con IA")
+
+st.title("🧬 Registro Clínico Inteligente")
 
 # Inicializar almacenamiento en sesión
 if "pacientes" not in st.session_state:
@@ -12,14 +12,25 @@ if "pacientes" not in st.session_state:
 
 st.subheader("➕ Ingresar datos del paciente")
 
-# Campos de entrada
+# --- CAMPOS ---
 edad = st.number_input("Edad", min_value=1, max_value=120)
-sexo = st.selectbox("Sexo", ["M", "F"])
-glucosa = st.number_input("Glucosa (mg/dL)", min_value=1)
-hba1c = st.number_input("HbA1c (%)", min_value=1.0)
-tsh = st.number_input("TSH (mUI/L)", min_value=0.0)
-t4 = st.number_input("T4 Libre (ng/dL)", min_value=0.0)
-insulina = st.number_input("Insulina (uIU/mL)", min_value=0.0)
+
+sexo = st.selectbox("Sexo", ["Masculino", "Femenino"])
+
+actividad = st.selectbox("Actividad física", [
+    "Nunca",
+    "Ocasional",
+    "Regular",
+    "Casi siempre",
+    "Diario"
+])
+
+alimentacion = st.selectbox("Buena alimentación", [
+    "Muy mala", "Mala", "Regular", "Buena", "Excelente"
+])
+
+horas_sueno = st.number_input("Horas de sueño por día", min_value=0.0, max_value=24.0, step=0.5)
+
 diagnostico = st.selectbox("Diagnóstico", [
     "Sano",
     "Diabetes Tipo 2",
@@ -29,50 +40,57 @@ diagnostico = st.selectbox("Diagnóstico", [
     "Resistencia a la insulina",
 ])
 
-# Botón para agregar
+# --- BOTÓN PARA AGREGAR ---
 if st.button("Agregar paciente"):
     st.session_state.pacientes.append({
-        "edad": edad,
-        "sexo": sexo,
-        "glucosa": glucosa,
-        "HbA1c": hba1c,
-        "TSH": tsh,
-        "T4": t4,
-        "insulina": insulina,
-        "diagnostico": diagnostico
+        "Edad": edad,
+        "Sexo": sexo,
+        "Actividad física": actividad,
+        "Alimentación": alimentacion,
+        "Horas de sueño": horas_sueno,
+        "Diagnóstico": diagnostico
     })
     st.success("Paciente agregado correctamente")
 
-# Si hay pacientes, mostrarlos
+# --- MOSTRAR PACIENTES ---
 if st.session_state.pacientes:
-    st.subheader("📁 Pacientes ingresados")
+    st.subheader("📁 Pacientes registrados")
     df = pd.DataFrame(st.session_state.pacientes)
     st.dataframe(df)
 
-    # Generar análisis
-    if st.button("Generar análisis e interpretación"):
-        estadisticas, conteo = generar_estadisticas_endocrinas(df)
+    # --- ANÁLISIS ---
+    if st.button("Generar análisis"):
+        st.subheader("📊 Estadísticas del grupo")
 
-        st.subheader("📊 Estadísticas Clínicas")
-        st.write(estadisticas)
+        # Estadísticas personalizadas
+        stats = {
+            "Promedio de edad": df["Edad"].mean(),
+            "Promedio de horas de sueño": df["Horas de sueño"].mean(),
+        }
 
-        st.subheader("🧪 Casos por diagnóstico")
-        st.write(conteo)
+        st.write(stats)
 
-        # Gráficos
-        if "glucosa" in df.columns:
-            fig, ax = plt.subplots()
-            ax.hist(df["glucosa"])
-            ax.set_title("Distribución de Glucosa")
-            st.pyplot(fig)
+        # ---- GRÁFICOS ----
 
-        if "TSH" in df.columns:
-            fig, ax = plt.subplots()
-            ax.hist(df["TSH"])
-            ax.set_title("Distribución de TSH")
-            st.pyplot(fig)
+        # Gráfico de actividad física
+        fig1, ax1 = plt.subplots()
+        df["Actividad física"].value_counts().plot(kind="bar", ax=ax1)
+        ax1.set_title("Frecuencia de actividad física")
+        st.pyplot(fig1)
 
-        # IA
+        # Gráfico de alimentación
+        fig2, ax2 = plt.subplots()
+        df["Alimentación"].value_counts().plot(kind="pie", autopct='%1.1f%%', ax=ax2)
+        ax2.set_title("Calidad de alimentación")
+        st.pyplot(fig2)
+
+        # Gráfico de horas de sueño
+        fig3, ax3 = plt.subplots()
+        ax3.hist(df["Horas de sueño"])
+        ax3.set_title("Distribución de horas de sueño")
+        st.pyplot(fig3)
+
+        # ---- IA ----
         st.subheader("🧠 Interpretación por IA")
-        interpretacion = interpretar_con_ia(estadisticas, conteo)
+        interpretacion = interpretar_con_ia(stats, df["Diagnóstico"].value_counts().to_dict())
         st.write(interpretacion)

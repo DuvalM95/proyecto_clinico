@@ -1,36 +1,28 @@
 from openai import OpenAI
 import os
-from dotenv import load_dotenv
 
-load_dotenv()
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
-API_KEY = os.getenv("OPENAI_API_KEY")
-
-if not API_KEY:
-    raise ValueError("❌ No se encontró la variable de entorno OPENAI_API_KEY")
-
-client = OpenAI(api_key=API_KEY)
-
-def interpretar_con_ia(estadisticas, conteo):
+def interpretar_con_ia(stats, diagnosticos):
     prompt = f"""
-    Eres un endocrinólogo clínico experto. Interpreta los siguientes datos:
+    Analiza estas estadísticas de pacientes:
 
-    --- ESTADÍSTICAS ---
-    {estadisticas}
+    Estadísticas:
+    {stats}
 
-    --- FRECUENCIA DE ENFERMEDADES ---
-    {conteo}
+    Diagnósticos del grupo:
+    {diagnosticos}
 
-    Escribe:
-    - Hallazgos relevantes
-    - Riesgos posibles
-    - Patrones endocrinos detectados
-    - Recomendaciones clínicas generales
+    Proporciona una interpretación médica clara, breve y útil.
     """
 
-    respuesta = client.chat.completions.create(
+    response = client.chat.completions.create(
         model="gpt-4o-mini",
-        messages=[{"role": "user", "content": prompt}],
+        messages=[
+            {"role": "system", "content": "Eres un médico especialista en interpretación de indicadores clínicos de enfermedades endocrinas."},
+            {"role": "user", "content": prompt}
+        ]
     )
 
-    return respuesta.choices[0].message.content
+    return response.choices[0].message.content
+
